@@ -48,6 +48,13 @@ test("spoken words become short captions: max words, pauses and phrase ends", ()
   expect(groupWords(words, 2).every((c) => c.text.split(" ").length <= 2)).toBe(true);
 });
 
+test("a border added to a boxed caption keeps its style", () => {
+  for (const id of ["box", "pill", "highlight"] as const) {
+    const look = captionLook(id, false);
+    expect(captionStyleOf({ ...look, outline: { on: true, width: 20, color: "#000000" } } as never)).toBe(id);
+  }
+});
+
 test("which word is being said: from word times, or spread evenly when there are none", () => {
   const w = (text: string, start: number, end: number) => ({ text, start, end });
   const [cue] = groupWords([w("Fresh", 1, 1.4), w("bread", 1.5, 1.9), w("daily", 2.2, 2.8)], 3);

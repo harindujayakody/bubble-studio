@@ -75,9 +75,12 @@ export function captionLook(style: CaptionStyle, sinhala: boolean): Omit<TextLay
 export function captionStyleOf(layer: TextLayer | undefined): CaptionStyle {
   if (!layer) return "box";
   if (layer.karaoke) return layer.karaoke.reveal ? "typewriter" : "karaoke";
-  if (layer.outline?.on) return layer.shadow ? "pop" : "outline";
-  const fill = layer.fill.color.toLowerCase();
-  return fill === "#ffe14d" ? "highlight" : fill === "#ffffff" ? "pill" : "box";
+  // Boxed styles first: any style can have a border added.
+  if (layer.fill.mode !== "none") {
+    const fill = layer.fill.color.toLowerCase();
+    return fill === "#ffe14d" ? "highlight" : fill === "#ffffff" ? "pill" : "box";
+  }
+  return layer.shadow ? "pop" : "outline";
 }
 
 const time = (h: string, m: string, s: string, ms: string) => Number(h) * 3600 + Number(m) * 60 + Number(s) + Number(ms.padEnd(3, "0")) / 1000;

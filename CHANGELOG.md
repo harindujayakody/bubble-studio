@@ -11,6 +11,7 @@ This file is generated from `changelog.json` with `npm run changelog`.
 
 ### Added
 
+- Captions: a Border slider, All capitals on or off, and an exact height for all captions at once
 - Karaoke captions: the word being said lights up as the reel plays (black text with a white border, the spoken word yellow with a black border by default); pick the text, border, spoken-word colours and a spoken-word font
 - Typewriter captions: words appear one by one as they're said; with automatic captions they follow the real word timings
 - More fonts: search the font menu to use any of 1,700+ Google Fonts; a font downloads only when you pick it

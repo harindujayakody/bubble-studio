@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { useT } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
 import { Slider } from "@/components/ui/slider";
 import { Textarea } from "@/components/ui/textarea";
 import { ColorField, PanelSection, RangeField } from "./controls";
@@ -229,6 +230,31 @@ export function CaptionsSection({
           </div>
         )}
         <Segmented label="Caption position" value={position} onChange={setPosition} options={[...CAPTION_POSITIONS]} />
+        {first && (
+          <>
+            <RangeField
+              label="Height on the reel"
+              value={Math.round(first.y * 100)}
+              min={5}
+              max={95}
+              format={(v) => `${v}%`}
+              onChange={(v) => setAll(() => ({ y: v / 100 }), "captions:y")}
+            />
+            <RangeField
+              label="Border"
+              value={first.outline?.on ? first.outline.width : 0}
+              min={0}
+              max={100}
+              onChange={(width) =>
+                setAll((c) => ({ outline: { color: "#000000", ...c.outline, on: width > 0, width } }), "captions:border-width")
+              }
+            />
+            <label className="flex items-center justify-between gap-2 text-[13px] text-ink-soft">
+              {t("All capitals")}
+              <Switch checked={first.uppercase} onCheckedChange={(uppercase) => setAll(() => ({ uppercase }), "captions:caps")} aria-label="All capitals" />
+            </label>
+          </>
+        )}
         <FontSelect label="Caption font" value={font ?? "Poppins"} onChange={setFont} />
         {boxed && captions.length > 0 && (
           <RangeField label="Padding" value={padding} min={0} max={100} onChange={setPadding} />

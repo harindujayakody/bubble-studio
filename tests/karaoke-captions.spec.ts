@@ -19,6 +19,14 @@ test("karaoke and typewriter captions follow the words", async ({ page }) => {
   await page.getByRole("button", { name: "Spread lines over the reel" }).click();
   await expect(page.getByRole("radio", { name: "Karaoke" })).toHaveAttribute("aria-checked", "true");
   await expect(page.getByText("Spoken word colour").first()).toBeVisible();
+  // Capitals, border and height apply to every caption.
+  const caps = page.getByRole("switch", { name: "All capitals" });
+  await expect(caps).toBeChecked();
+  await caps.click();
+  await expect(caps).not.toBeChecked();
+  await caps.click();
+  await expect(page.getByRole("group", { name: "Border" })).toBeVisible();
+  await expect(page.getByRole("group", { name: "Height on the reel" })).toBeVisible();
 
   // Pixels of the caption band (80% down the preview) at a time in the 4 s reel.
   const band = async (t: number) => {
