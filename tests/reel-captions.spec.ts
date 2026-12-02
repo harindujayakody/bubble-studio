@@ -22,6 +22,10 @@ test("captions from pasted lines, in the export and as an .srt", async ({ page }
   const list = page.getByRole("list", { name: "Captions" });
   await expect(list.getByRole("listitem")).toHaveCount(2);
   await page.getByRole("radio", { name: "Highlight" }).click();
+  // Font and padding apply to every caption.
+  await page.getByLabel("Caption font").selectOption("Anton");
+  await expect(page.getByLabel("Caption font")).toHaveValue("Anton");
+  await expect(page.getByRole("group", { name: "Padding" })).toBeVisible();
 
   const srtDownload = page.waitForEvent("download");
   await page.getByRole("button", { name: "Download .srt" }).click();

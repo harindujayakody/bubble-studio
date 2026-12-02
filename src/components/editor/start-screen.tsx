@@ -1,16 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowRight, AudioLines, Film, ImageIcon, Images, Lock, MoreHorizontal, Play, Plus, Star, Trash2 } from "lucide-react";
+import { ArrowRight, ArrowUpRight, AudioLines, Film, ImageIcon, Images, Lock, MoreHorizontal, Play, Plus, Star, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useT } from "@/lib/i18n";
 import type { DraftSummary } from "@/lib/editor/draft";
 import { gradientCss, GRADIENT_PRESETS } from "@/lib/editor/palettes";
-import { POST_SIZES, type PostSizeId, type PostState, type ToolId } from "@/lib/editor/types";
+import { POST_SIZES, type PostSizeId, type ToolId } from "@/lib/editor/types";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { BulkIcon, VideoIcon } from "./tool-icons";
 import { CustomSizeForm } from "./custom-size";
-import { TemplatesGallery } from "./templates-gallery";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
 const PHOTO_SIZES: PostSizeId[] = ["square", "feed", "portrait", "landscape", "story", "original"];
@@ -36,7 +35,6 @@ export type StartTool = "merge" | "extract" | "slideshow";
 export function StartScreen({
   onPick,
   onTool,
-  onTemplate,
   initialStep = "media",
   recents = [],
   onOpen,
@@ -44,8 +42,6 @@ export function StartScreen({
 }: {
   onPick: (media: "photo" | "video", size: PostSizeId, openTool?: ToolId, canvas?: { w: number; h: number }) => void;
   onTool: (tool: StartTool) => void;
-  /** Open a template as a new design. */
-  onTemplate: (state: PostState) => void;
   initialStep?: StartStep;
   /** Designs saved in this browser, newest first. */
   recents?: DraftSummary[];
@@ -89,8 +85,6 @@ export function StartScreen({
           />
         </div>
 
-        <TemplatesGallery onPick={onTemplate} />
-
         {recents.length > 0 && onOpen && (
           <section className="mt-10 md:mt-12 md:px-6" aria-labelledby="recent-heading">
             <h2 id="recent-heading" className="font-heading text-xl font-semibold text-ink md:text-2xl">
@@ -121,7 +115,7 @@ export function StartScreen({
           <h2 id="tools-heading" className="font-heading text-xl font-semibold text-ink md:text-2xl">
             {t("More tools")}
           </h2>
-          <div className="mt-4 grid gap-3 sm:grid-cols-3 md:gap-4 lg:grid-cols-5">
+          <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 md:gap-4 lg:grid-cols-5">
             <ToolTile
               icon={<BulkIcon className="size-6" />}
               title="Bulk edit photos"
@@ -351,14 +345,16 @@ function ToolTile({ icon, title, body, onClick }: { icon: React.ReactNode; title
     <button
       type="button"
       onClick={onClick}
-      className="tool-button group flex items-center gap-3.5 rounded-xl bg-sheet p-3 text-left shadow-float outline-none transition-transform duration-200 ease-out hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-aqua"
+      className="tool-button group flex min-h-36 flex-col rounded-2xl border border-rule bg-sheet p-4 text-left outline-none transition-[translate,border-color,background-color] duration-200 ease-out hover:-translate-y-0.5 hover:border-brand/50 hover:bg-brand-wash/40 focus-visible:ring-2 focus-visible:ring-aqua"
     >
-      <span className="grid size-12 shrink-0 place-items-center rounded-lg bg-brand-wash text-brand">{icon}</span>
-      <span className="flex min-w-0 flex-1 flex-col">
-        <span className="font-heading text-[15px] font-semibold text-ink">{t(title)}</span>
-        <span className="text-[13px] leading-snug text-pretty text-ink-soft">{t(body)}</span>
+      <span className="flex items-start justify-between">
+        <span className="grid size-11 place-items-center rounded-xl bg-brand-wash text-brand transition-colors duration-200 group-hover:bg-brand group-hover:text-white">
+          {icon}
+        </span>
+        <ArrowUpRight className="size-4 text-ink-soft transition-[color,translate] duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-brand" />
       </span>
-      <ArrowRight className="size-4 shrink-0 text-ink-soft transition-[color,translate] group-hover:translate-x-0.5 group-hover:text-brand" />
+      <span className="mt-auto pt-4 font-heading text-[15px] leading-tight font-semibold text-balance text-ink">{t(title)}</span>
+      <span className="mt-1 text-[13px] leading-snug text-pretty text-ink-soft">{t(body)}</span>
     </button>
   );
 }

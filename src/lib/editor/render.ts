@@ -1,4 +1,6 @@
 import { fontString } from "./fonts";
+import { loadGoogleFont } from "./google-fonts";
+import { wordAt } from "./captions";
 import { resolveLook } from "./filters";
 import { autoOutline } from "./color";
 import { stackOrder, visibleAt } from "./layers";
@@ -300,6 +302,45 @@ function drawText(
     ctx.shadowOffsetY = fontSize * 0.05;
   }
   const outline = layer.outline;
+  const karaoke = time !== undefined && layer.karaoke && !arc ? layer.karaoke : null;
+  if (karaoke) {
+    // Word by word: the word being said gets its own colours; typewriter hides words not said yet.
+    const split = lines.map((l) => (l.text ? l.text.split(" ") : []));
+    const now = Math.max(0, wordAt(layer, split.flat().length, time!));
+    const base = outline?.on ? (outline.width / 100) * fontSize * 0.32 : 0;
+    ctx.lineJoin = "round";
+    ctx.miterLimit = 2;
+    for (const pass of ["stroke", "fill"] as const) {
+      let n = 0;
+      split.forEach((words, i) => {
+        let x = lineX(lines[i].width);
+        const y = top + (i + 0.5) * lineHeight;
+        for (const word of words) {
+          const idx = n++;
+          const on = idx === now;
+          // The spoken word can have its own font; each word advances by its own width.
+          ctx.font = fontString(on && karaoke.font ? karaoke.font : layer.fontFamily, layer.fontWeight, fontSize);
+          if (!(karaoke.reveal && idx > now)) {
+            if (pass === "stroke") {
+              const w = on ? Math.max(base, fontSize * 0.12) : base;
+              if (w > 0) {
+                ctx.strokeStyle = on ? karaoke.outline : outline!.color === "auto" ? autoOutline(layer.color) : outline!.color;
+                ctx.lineWidth = w;
+                ctx.strokeText(word, x, y);
+              }
+            } else {
+              ctx.fillStyle = on ? karaoke.color : layer.color;
+              ctx.fillText(word, x, y);
+            }
+          }
+          x += ctx.measureText(`${word} `).width;
+        }
+      });
+      ctx.shadowColor = "transparent";
+    }
+    ctx.restore();
+    return box;
+  }
   if (outline?.on && outline.width > 0) {
     // Stroke first (it carries the shadow), then fill on top so the outline sits outside the letters.
     ctx.strokeStyle = outline.color === "auto" ? autoOutline(layer.color) : outline.color;
@@ -713,8 +754,11 @@ export function renderPost(ctx: CanvasRenderingContext2D, opts: RenderOptions): 
 
 export async function ensureFonts(state: PostState) {
   if (typeof document === "undefined" || !document.fonts) return;
-  const loads = state.texts.map((t) =>
-    document.fonts.load(fontString(t.fontFamily, t.fontWeight, 48), t.text || "A").catch(() => []),
+  const loads = state.texts.flatMap((t) =>
+    [t.fontFamily, t.karaoke?.font].filter((f): f is string => !!f).map(async (family) => {
+      await loadGoogleFont(family);
+      await document.fonts.load(fontString(family, t.fontWeight, 48), t.text || "A").catch(() => []);
+    }),
   );
   await Promise.all([...loads, ensureWatermarkFont()]);
 }

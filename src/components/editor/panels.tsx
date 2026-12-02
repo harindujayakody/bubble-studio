@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, type RefObject } from "react";
+import { toast } from "sonner";
 import {
   AlignCenter,
   AlignLeft,
@@ -10,6 +11,7 @@ import {
   Brush,
   Check,
   Copy,
+  Download,
   FlipHorizontal2,
   FlipVertical2,
   ImagePlus,
@@ -43,6 +45,8 @@ import { RemoveBackground } from "./remove-background";
 import { FILTER_GROUPS, FILTER_PRESETS, type FilterGroup } from "@/lib/editor/filters";
 import { GRADIENT_PRESETS, SOLID_PRESETS, gradientCss } from "@/lib/editor/palettes";
 import { POSTER_FONTS, fontCategory, fontStack, getFont, nearestWeight } from "@/lib/editor/fonts";
+import { FontSelect } from "./reel";
+import { addGoogleFont, googleFonts, type GoogleFont } from "@/lib/editor/google-fonts";
 import { useBrand } from "@/lib/editor/brand";
 import { defaultCrop, postDims, renderPost, type Source } from "@/lib/editor/render";
 import { nextZ, restack } from "@/lib/editor/layers";
@@ -585,6 +589,13 @@ export function TextPanel({
 }) {
   const layer = state.texts.find((t) => t.id === selectedId) ?? null;
   const [fontSearch, setFontSearch] = useState("");
+  const [google, setGoogle] = useState<GoogleFont[] | null>(null);
+  const query = fontSearch.toLowerCase().trim();
+  // The Google Fonts list loads only once someone searches.
+  useEffect(() => {
+    if (query && !google) void googleFonts().then(setGoogle);
+  }, [query, google]);
+  const googleMatches = query && google ? google.filter((f) => f[0].toLowerCase().includes(query)).slice(0, 40) : [];
   const brand = useBrand();
   const patch = (p: Partial<TextLayer>, key?: string) =>
     layer && update((s) => ({ ...s, texts: s.texts.map((t) => (t.id === layer.id ? { ...t, ...p } : t)) }), key);
@@ -691,9 +702,15 @@ export function TextPanel({
             <div className="grid grid-cols-[1fr_auto] gap-2">
               <Select
                 value={layer.fontFamily}
-                onValueChange={(v) =>
-                  v && patch({ fontFamily: v as string, fontWeight: nearestWeight(v as string, layer.fontWeight) })
-                }
+                onValueChange={(v) => {
+                  if (!v) return;
+                  const g = googleMatches.find((f) => f[0] === v);
+                  if (g)
+                    void addGoogleFont(g).then((ok) => {
+                      if (!ok) toast.error("Couldn't download the font", { description: "Check your internet connection and try again." });
+                    });
+                  patch({ fontFamily: v as string, fontWeight: nearestWeight(v as string, layer.fontWeight) });
+                }}
               >
                 <SelectTrigger className="w-full bg-sheet" aria-label="Font">
                   <SelectValue>
@@ -725,6 +742,21 @@ export function TextPanel({
                       ))}
                     </SelectGroup>
                   ))}
+                  {query && (
+                    <SelectGroup>
+                      <SelectLabel>Google Fonts · downloads when picked</SelectLabel>
+                      {!google && <p className="px-2 py-1.5 text-[13px] text-ink-soft">Loading…</p>}
+                      {google && !googleMatches.length && <p className="px-2 py-1.5 text-[13px] text-ink-soft">No Google font named “{fontSearch.trim()}”</p>}
+                      {googleMatches.map(([family]) => (
+                        <SelectItem key={`g-${family}`} value={family}>
+                          <span className="flex w-full items-center justify-between gap-2">
+                            {family}
+                            <Download className="size-3.5 text-ink-soft" aria-label="Downloads when picked" />
+                          </span>
+                        </SelectItem>
+                      ))}
+                    </SelectGroup>
+                  )}
                 </SelectContent>
               </Select>
               {font.weights.length > 1 ? (
@@ -883,6 +915,12 @@ export function TextPanel({
           <PanelSection title="Colour and effects">
             <div className="grid gap-5">
               <ColorField label="Text colour" value={layer.color} onChange={(c) => patch({ color: c }, `color:${layer.id}`)} />
+              {layer.karaoke && (
+                <>
+                  <ColorField label="Spoken word colour" value={layer.karaoke.color} onChange={(color) => patch({ karaoke: { ...layer.karaoke!, color } }, `word:${layer.id}`)} />
+                  <FontSelect label="Spoken word font" value={layer.karaoke.font ?? layer.fontFamily} onChange={(font) => patch({ karaoke: { ...layer.karaoke!, font } })} />
+                </>
+              )}
               <div className="flex items-center justify-between">
                 <span className="text-[13px] text-ink-soft">Drop shadow</span>
                 <Toggle variant="outline" size="sm" pressed={layer.shadow} onPressedChange={(v) => patch({ shadow: v })} className="min-w-14">

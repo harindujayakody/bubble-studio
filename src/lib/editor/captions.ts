@@ -6,12 +6,15 @@ import { reelAt, reelLength, sourceAt } from "./segments";
  * seconds, like every reel layer), so the timeline, undo and both exporters already handle them.
  * One style applies to all of them.
  */
-export type CaptionStyle = "box" | "outline" | "highlight" | "pop" | "pill";
-export type Cue = { start: number; end: number; text: string };
+export type CaptionStyle = "box" | "outline" | "highlight" | "pop" | "pill" | "karaoke" | "typewriter";
+/** `words`: when each word is said, in seconds after `start` (automatic captions only). */
+export type Cue = { start: number; end: number; text: string; words?: number[] };
 /** One spoken word and when it's said, in source seconds. */
 export type Word = { text: string; start: number; end: number };
 
 export const CAPTION_STYLES: { id: CaptionStyle; label: string; hint: string }[] = [
+  { id: "karaoke", label: "Karaoke", hint: "The word being said lights up" },
+  { id: "typewriter", label: "Typewriter", hint: "Words appear as they're said" },
   { id: "pop", label: "Pop", hint: "Big bold capitals with a thick outline" },
   { id: "pill", label: "Pill", hint: "Dark on a white rounded box" },
   { id: "box", label: "Box", hint: "White on a dark box" },
@@ -47,7 +50,18 @@ export function captionLook(style: CaptionStyle, sinhala: boolean): Omit<TextLay
     caption: true,
     // Every style sets these, so switching styles never keeps the last one's outline.
     outline: { ...DEFAULT_OUTLINE, on: false },
+    karaoke: undefined as TextLayer["karaoke"],
   };
+  if (style === "karaoke" || style === "typewriter")
+    return {
+      ...base,
+      color: "#111111",
+      fontSize: 72,
+      fontWeight: 800,
+      uppercase: !sinhala,
+      outline: { ...DEFAULT_OUTLINE, on: true, width: 40, color: "#ffffff" },
+      karaoke: { color: "#ffe14d", outline: "#000000", reveal: style === "typewriter" },
+    };
   if (style === "pop")
     return { ...base, fontSize: 76, fontWeight: 800, uppercase: !sinhala, letterSpacing: 2, shadow: true, outline: { ...DEFAULT_OUTLINE, on: true, width: 90, color: "#000000" } };
   if (style === "pill")
@@ -60,6 +74,7 @@ export function captionLook(style: CaptionStyle, sinhala: boolean): Omit<TextLay
 /** Which style a set of captions is using (from the first one). */
 export function captionStyleOf(layer: TextLayer | undefined): CaptionStyle {
   if (!layer) return "box";
+  if (layer.karaoke) return layer.karaoke.reveal ? "typewriter" : "karaoke";
   if (layer.outline?.on) return layer.shadow ? "pop" : "outline";
   const fill = layer.fill.color.toLowerCase();
   return fill === "#ffe14d" ? "highlight" : fill === "#ffffff" ? "pill" : "box";
@@ -126,7 +141,7 @@ export function groupWords(words: Word[], max: number): Cue[] {
   const cues: Cue[] = [];
   let cur: Word[] = [];
   const flush = () => {
-    if (cur.length) cues.push({ start: cur[0].start, end: cur[cur.length - 1].end, text: cur.map((w) => w.text).join(" ") });
+    if (cur.length) cues.push({ start: cur[0].start, end: cur[cur.length - 1].end, text: cur.map((w) => w.text).join(" "), words: cur.map((w) => w.start - cur[0].start) });
     cur = [];
   };
   for (const w of words) {
@@ -144,4 +159,16 @@ export function groupWords(words: Word[], max: number): Cue[] {
     cues[i].end = Math.max(cues[i].end, Math.min(cues[i].start + 0.35, next?.start ?? Infinity));
   }
   return cues;
+}
+
+/** Which word of a caption is being said at `time` (-1 before the first), from its word times or spread evenly. */
+export function wordAt(layer: Pick<TextLayer, "start" | "end" | "words">, count: number, time: number): number {
+  const start = layer.start ?? 0;
+  const len = Math.max(0.1, (layer.end ?? start + 2) - start);
+  const times = layer.words?.length === count ? layer.words : Array.from({ length: count }, (_, i) => (i * len) / count);
+  let k = -1;
+  times.forEach((t, i) => {
+    if (start + t <= time + 1e-3) k = i;
+  });
+  return k;
 }

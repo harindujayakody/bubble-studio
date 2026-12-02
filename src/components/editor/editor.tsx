@@ -16,7 +16,6 @@ import {
   Redo2,
   Ruler,
   Wand2,
-  LayoutTemplate,
   Save,
   FolderOpen,
   Sun,
@@ -75,8 +74,6 @@ import { CanvasStage, type LayerPatch, type RegionDefaults } from "./canvas-stag
 import { SizePreview, StartScreen, type StartStep, type StartTool } from "./start-screen";
 import { ExtractAudioScreen, MergeVideosScreen, SlideshowScreen } from "./media-tool-screens";
 import { WatermarkSection } from "./watermark-panel";
-import { refreshMyTemplates } from "./templates-gallery";
-import { saveMyTemplate } from "@/lib/editor/templates";
 import { DrawPanel } from "./draw-panel";
 import { fromPost, strokesHit, toPost, type Brush, type PostStroke } from "@/lib/editor/draw";
 import {
@@ -1419,17 +1416,6 @@ export function Editor({ stickers, music: musicLibrary }: { stickers: LibrarySti
           <StartScreen
             key={startStep}
             onTool={setStartTool}
-            onTemplate={(t) => {
-              designId.current = crypto.randomUUID();
-              reset(t);
-              setStartedBlank(true);
-              void loadSamples(t).then((samples) => setPhotos((p) => ({ ...p, ...samples })));
-              // Point at the first photo frame (empty or a sample) so "Choose photo" is right there.
-              const slot = t.stickers.find((s) => s.kind === "frame" && (!s.photo || isSample(s.photo)));
-              setSelectedId(slot?.id ?? null);
-              setTool(slot ? "elements" : "text");
-              setStarted(true);
-            }}
             initialStep={startStep}
             recents={recents}
             onOpen={resumeDraft}
@@ -2049,13 +2035,6 @@ function TopBar({
         onNew={onNew}
         onSaveFile={onSaveFile}
         onOpenFile={onOpenFile}
-        onSaveTemplate={() => {
-          const name = state.texts.find((t) => t.text.trim())?.text.trim().slice(0, 40) ?? "My template";
-          if (saveMyTemplate(state, name)) {
-            refreshMyTemplates();
-            toast.success("Saved as a template", { description: "Find it under My templates on the start page." });
-          } else toast.error("Couldn't save the template", { description: "Browser storage is full." });
-        }}
       />
       <div className="hidden sm:block">{autosave}</div>
 
@@ -2444,12 +2423,10 @@ function AutosaveMenu({ on, status, onToggle }: { on: boolean; status: SaveStatu
 /** "New" in the top bar: start a photo post or a reel without hunting for the way back. */
 function NewMenu({
   onNew,
-  onSaveTemplate,
   onSaveFile,
   onOpenFile,
 }: {
   onNew: (step: StartStep) => void;
-  onSaveTemplate: () => void;
   onSaveFile: () => void;
   onOpenFile: () => void;
 }) {
@@ -2466,13 +2443,6 @@ function NewMenu({
           <span className="flex flex-col">
             <span className="text-sm font-medium text-ink">{tr("New photo post")}</span>
             <span className="text-[11px] text-ink-soft">{tr("Choose a size, then add a photo")}</span>
-          </span>
-        </DropdownMenuItem>
-        <DropdownMenuItem onClick={onSaveTemplate} className="gap-3 py-2">
-          <LayoutTemplate className="text-brand" />
-          <span className="flex flex-col">
-            <span className="text-sm font-medium text-ink">{tr("Save as template")}</span>
-            <span className="text-[11px] text-ink-soft">{tr("Reuse this layout from the start page")}</span>
           </span>
         </DropdownMenuItem>
         <DropdownMenuItem onClick={() => onNew("reel")} className="gap-3 py-2">

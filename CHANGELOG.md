@@ -11,6 +11,10 @@ This file is generated from `changelog.json` with `npm run changelog`.
 
 ### Added
 
+- Karaoke captions: the word being said lights up as the reel plays (black text with a white border, the spoken word yellow with a black border by default); pick the text, border, spoken-word colours and a spoken-word font
+- Typewriter captions: words appear one by one as they're said; with automatic captions they follow the real word timings
+- More fonts: search the font menu to use any of 1,700+ Google Fonts; a font downloads only when you pick it
+- Caption font and padding (Text → Captions), set for all captions at once
 - Auto captions for reels (Text → Captions): speech becomes Canva-style captions in English or Spanish, 1 to 3 words at a time, made on this device; the speech model (77 MB) downloads the first time
 - Caption styles Pop (bold capitals with a thick outline) and Pill (dark on a white rounded box), and a Top, Middle or Bottom position for all captions
 - Noise (Adjust): film grain for photos and reels, from a light touch to heavy grain; in reels it moves like real film
@@ -47,6 +51,7 @@ This file is generated from `changelog.json` with `npm run changelog`.
 
 ### Improved
 
+- Start page: new More tools cards; the templates section is gone (New → Save as template too)
 - Copy and paste several layers at once (Ctrl/Cmd+C and V), keeping their order and groups
 - More of the interface in Sinhala: panel help, photo and caption tips, sizes
 - Smaller page thumbnails on phones, so the canvas keeps more room

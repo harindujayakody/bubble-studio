@@ -11,7 +11,7 @@ test("switch the interface to Sinhala and back", async ({ page }) => {
     await expect(page.getByRole("heading", { name: "අද ඔබ නිර්මාණය කරන්නේ කුමක්ද?" })).toBeVisible({ timeout: 2_000 });
   }).toPass({ timeout: 60_000 });
   await expect(page.locator("html")).toHaveAttribute("lang", "si");
-  await expect(page.getByRole("heading", { name: "සැකිල්ලකින් අරඹන්න" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "තවත් මෙවලම්" })).toBeVisible();
 
   // The choice is remembered.
   await page.reload({ waitUntil: "networkidle" });

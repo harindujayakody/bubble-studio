@@ -105,6 +105,10 @@ export type TextLayer = {
   effect?: TextEffect;
   /** Reels: a caption line (see captions.ts), styled together with the others. */
   caption?: boolean;
+  /** Captions: when each word is said, in seconds after `start`. Missing: spread evenly. */
+  words?: number[];
+  /** Captions: colour (and optionally font) the word being said; `reveal` shows words only once said (typewriter). */
+  karaoke?: { color: string; outline: string; reveal: boolean; font?: string };
   /** Layers sharing a group id select and move together. */
   group?: string;
   /** Can't be moved or resized on the canvas until unlocked. */

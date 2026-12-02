@@ -55,8 +55,15 @@ export const POSTER_FONTS: PosterFont[] = [
   { family: "Stick No Bills", label: "Stick No Bills", weights: [400, 700, 800], fallback: "sans-serif", script: "sinhala" },
 ];
 
+/** Fonts added while the app runs (Google Fonts picked from the font menu). */
+const added = new Map<string, PosterFont>();
+export function registerFont(font: PosterFont) {
+  added.set(font.family, font);
+}
+
 export function getFont(family: string): PosterFont {
-  return POSTER_FONTS.find((f) => f.family === family) ?? POSTER_FONTS[0];
+  // A font not known yet (a Google font still loading) keeps its own name, falling back to sans-serif.
+  return POSTER_FONTS.find((f) => f.family === family) ?? added.get(family) ?? { family, label: family, weights: [400, 700], fallback: "sans-serif", script: "latin" };
 }
 
 /** Nearest weight the family actually ships, so the canvas never fakes bold. */

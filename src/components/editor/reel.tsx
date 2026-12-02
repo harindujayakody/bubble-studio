@@ -8,7 +8,7 @@ import { useT } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 import { Textarea } from "@/components/ui/textarea";
-import { PanelSection } from "./controls";
+import { ColorField, PanelSection, RangeField } from "./controls";
 import { MusicSection, OriginalSound } from "./music-panel";
 import type { LibraryTrack } from "@/lib/editor/sticker-library";
 import { formatTime, seekVideo, setVideoMuted } from "@/lib/editor/video";
@@ -29,7 +29,7 @@ import {
 } from "@/lib/editor/captions";
 import { CAPTION_LANGUAGES, transcribe, type CaptionLanguage } from "@/lib/editor/auto-captions";
 import { clipAudio } from "@/lib/editor/media-tools";
-import { SINHALA_RE } from "@/lib/editor/fonts";
+import { POSTER_FONTS, SINHALA_RE, fontStack } from "@/lib/editor/fonts";
 import { saveExport } from "@/lib/editor/save";
 import { Segmented } from "./watermark-panel";
 import type { PostState, TextLayer, Timing, VideoClip } from "@/lib/editor/types";
@@ -62,8 +62,13 @@ export function CaptionsSection({
   const t = useT();
   const clip = state.video!;
   const captions = state.texts.filter((t) => t.caption).sort((a, b) => (a.start ?? 0) - (b.start ?? 0));
-  const [picked, setPicked] = useState<CaptionStyle>("box");
+  const [picked, setPicked] = useState<CaptionStyle>("karaoke");
   const style = captions.length ? captionStyleOf(captions[0]) : picked;
+  // Font and padding are read from the first caption and set on all of them; null = the style's own.
+  const [pickedFont, setPickedFont] = useState<string | null>(null);
+  const font = captions[0]?.fontFamily ?? pickedFont;
+  const boxed = style === "box" || style === "pill" || style === "highlight";
+  const padding = captions[0]?.fill.padding ?? captionLook(style, false).fill.padding;
   const [script, setScript] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
   const [language, setLanguage] = useState<CaptionLanguage>("english");
@@ -73,13 +78,20 @@ export function CaptionsSection({
   const currentY = captions[0]?.y ?? 0.8;
   const position: CaptionPosition = CAPTION_POSITIONS.reduce((best, p) => (Math.abs(p.y - currentY) < Math.abs(best.y - currentY) ? p : best)).id;
 
+  // New captions match the font and padding already chosen.
+  const withLook = <L extends Pick<TextLayer, "fontFamily" | "fill">>(look: L): L => ({
+    ...look,
+    fontFamily: font ?? look.fontFamily,
+    fill: captions[0] ? { ...look.fill, padding: captions[0].fill.padding } : look.fill,
+  });
   const layer = (c: Cue, z: number): TextLayer => ({
     id: crypto.randomUUID(),
     text: c.text,
     start: c.start,
     end: c.end,
+    words: c.words,
     z,
-    ...captionLook(style, SINHALA_RE.test(c.text)),
+    ...withLook(captionLook(style, SINHALA_RE.test(c.text))),
     y: CAPTION_POSITIONS.find((p) => p.id === position)!.y,
   });
   // Pasted lines and .srt files replace the captions; "at playhead" adds one.
@@ -103,9 +115,19 @@ export function CaptionsSection({
     setPicked(st);
     update((s) => ({
       ...s,
-      texts: s.texts.map((t) => (t.caption ? { ...t, ...captionLook(st, SINHALA_RE.test(t.text)), id: t.id, text: t.text, start: t.start, end: t.end, z: t.z, x: t.x, y: t.y } : t)),
+      texts: s.texts.map((t) => (t.caption ? { ...t, ...captionLook(st, SINHALA_RE.test(t.text)), fontFamily: t.fontFamily, id: t.id, text: t.text, start: t.start, end: t.end, z: t.z, x: t.x, y: t.y } : t)),
     }));
   };
+  const setFont = (family: string) => {
+    setPickedFont(family);
+    update((s) => ({ ...s, texts: s.texts.map((t) => (t.caption ? { ...t, fontFamily: family } : t)) }));
+  };
+  /** Change every caption at once (colours from the pickers below). */
+  const setAll = (fn: (t: TextLayer) => Partial<TextLayer>, key: string) =>
+    update((s) => ({ ...s, texts: s.texts.map((t) => (t.caption ? { ...t, ...fn(t) } : t)) }), key);
+  const first = captions[0];
+  const setPadding = (v: number) =>
+    update((s) => ({ ...s, texts: s.texts.map((t) => (t.caption ? { ...t, fill: { ...t.fill, padding: v } } : t)) }), "captions:padding");
   const setPosition = (id: CaptionPosition) => {
     const y = CAPTION_POSITIONS.find((p) => p.id === id)!.y;
     update((s) => ({ ...s, texts: s.texts.map((t) => (t.caption ? { ...t, y } : t)) }), "captions:position");
@@ -170,8 +192,47 @@ export function CaptionsSection({
             {t("Runs on this device, so your sound isn't uploaded. The first time, it downloads the speech model (77 MB).")}
           </p>
         </div>
-        <Segmented label="Caption style" value={style} onChange={setStyle} options={CAPTION_STYLES} />
+        <div className="grid grid-cols-4 gap-1 rounded-lg bg-tile p-1" role="radiogroup" aria-label="Caption style">
+          {CAPTION_STYLES.map((o) => (
+            <button
+              key={o.id}
+              type="button"
+              role="radio"
+              aria-checked={style === o.id}
+              title={o.hint}
+              onClick={() => setStyle(o.id)}
+              className={cn(
+                "h-8 truncate rounded-md px-1 text-[12px] font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-aqua",
+                style === o.id ? "bg-sheet text-ink shadow-float" : "text-ink-soft hover:text-ink",
+              )}
+            >
+              {t(o.label)}
+            </button>
+          ))}
+        </div>
+        {first?.karaoke && (
+          <div className="grid gap-3">
+            <ColorField label="Text colour" value={first.color} onChange={(color) => setAll(() => ({ color }), "captions:color")} />
+            <ColorField
+              label="Border colour"
+              value={first.outline?.color === "auto" || !first.outline ? "#ffffff" : first.outline.color}
+              onChange={(color) => setAll((c) => ({ outline: { ...(c.outline ?? { on: true, width: 40, color }), on: true, color } }), "captions:border")}
+            />
+            <ColorField label="Spoken word colour" value={first.karaoke.color} onChange={(color) => setAll((c) => ({ karaoke: { ...c.karaoke!, color } }), "captions:word")} />
+            <ColorField label="Spoken word border" value={first.karaoke.outline} onChange={(outline) => setAll((c) => ({ karaoke: { ...c.karaoke!, outline } }), "captions:wordborder")} />
+            <FontSelect
+              label="Spoken word font"
+              value={first.karaoke.font ?? first.fontFamily}
+              onChange={(f) => setAll((c) => ({ karaoke: { ...c.karaoke!, font: f } }), "captions:wordfont")}
+            />
+            <p className="text-xs text-pretty text-ink-soft">{t("To give one caption its own font or colour, click it in the list below and change it in the text options.")}</p>
+          </div>
+        )}
         <Segmented label="Caption position" value={position} onChange={setPosition} options={[...CAPTION_POSITIONS]} />
+        <FontSelect label="Caption font" value={font ?? "Poppins"} onChange={setFont} />
+        {boxed && captions.length > 0 && (
+          <RangeField label="Padding" value={padding} min={0} max={100} onChange={setPadding} />
+        )}
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" size="sm" onClick={addAtPlayhead}>
             <Plus /> Add at playhead
@@ -249,6 +310,29 @@ export function CaptionsSection({
         )}
       </div>
     </PanelSection>
+  );
+}
+
+/** A font menu (the bundled fonts, plus the current one if it's a Google font). */
+export function FontSelect({ label, value, onChange }: { label: string; value: string; onChange: (family: string) => void }) {
+  const t = useT();
+  return (
+    <label className="grid min-w-0 gap-1.5 text-[13px] text-ink-soft">
+      {t(label)}
+      <select
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className="h-9 w-full min-w-0 rounded-lg border border-input bg-sheet px-2 text-[14px] text-ink outline-none focus-visible:ring-2 focus-visible:ring-aqua"
+        style={{ fontFamily: fontStack(value) }}
+      >
+        {!POSTER_FONTS.some((f) => f.family === value) && <option value={value}>{value}</option>}
+        {POSTER_FONTS.map((f) => (
+          <option key={f.family} value={f.family} style={{ fontFamily: fontStack(f.family) }}>
+            {f.label}
+          </option>
+        ))}
+      </select>
+    </label>
   );
 }
 

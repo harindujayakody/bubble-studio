@@ -17,7 +17,7 @@ your photos, videos and designs are never uploaded.
 
 [Download](#download) · [Features](#features) · [Architecture](docs/ARCHITECTURE.md) · [Roadmap](docs/ROADMAP.md) · [Changelog](CHANGELOG.md)
 
-<img src="docs/images/start.png" alt="Bubble Studio start page with create cards and templates" width="100%" />
+<img src="docs/images/start.png" alt="Bubble Studio start page with create cards and tools" width="100%" />
 
 </div>
 
@@ -39,10 +39,9 @@ The installers aren't code-signed yet, so Windows may show *"Windows protected y
 <td width="50%" valign="top">
 
 ### Design
-- **69 templates** in 1:1, 4:5 and 9:16 for openings, sales, new arrivals, food, opening hours, events, quotes, social posts and festivals (Sinhala & Tamil New Year, Vesak, Christmas, Eid, Deepavali)
 - **Brand kit:** your logos, colours and fonts, offered first everywhere
 - **Write with AI:** post text and captions in English, Sinhala or Tamil, with your own OpenRouter key (optional)
-- **Text** in 40 fonts (English and Sinhala) with outline, fills and **effects**: curve, glow, neon, hollow, gradient, echo
+- **Text** in 40 built-in fonts (English and Sinhala), plus any Google Font on demand, with outline, fills and **effects**: curve, glow, neon, hollow, gradient, echo
 - **Elements:** stickers, 31 shapes, photo frames, emoji, uploads, collages (grids), **charts, tables and QR codes**
 - **Draw** with pen, marker and highlighter
 - **Magic resize** to 1:1, 4:5, 3:4, 9:16 and 16:9 at once
@@ -70,7 +69,7 @@ The installers aren't code-signed yet, so Windows may show *"Windows protected y
 - Background music with volume, fade and auto-fit to the clip
 - **Fast MP4 export**, frame by frame with WebCodecs
 - **Photo slideshows**, **merge videos** (with transitions) and **extract audio** (MP3, M4A, WAV)
-- **Cut and speed**, and **captions**: automatic from speech (English or Spanish, 1 to 3 words at a time), typed, pasted or .srt
+- **Cut and speed**, and **captions**: automatic from speech (English or Spanish, 1 to 3 words at a time), with karaoke (the spoken word lights up) and typewriter styles, typed, pasted or .srt
 
 </td>
 <td valign="top">
@@ -104,6 +103,8 @@ The installers aren't code-signed yet, so Windows may show *"Windows protected y
 - Background removal models aren't in the installer. The first time you use it, the app downloads the U²-Netp
   model (4.5 MB) once, plus the IS-Net model (179 MB) if you turn on **Best edges**, from the rembg project's GitHub
   releases. Each is checked against a fixed checksum and then works offline. Your photos never leave the device.
+- **Google Fonts** you pick from the font search download from Google's font servers (so Google sees the request);
+  the 40 built-in fonts never do.
 - **Auto captions** download the Whisper speech model (77 MB, a fixed version) from Hugging Face the first time you
   use them; the browser keeps it. The reel's sound is turned into text on your device and never uploaded.
 

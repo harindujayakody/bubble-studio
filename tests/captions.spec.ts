@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { CAPTION_STYLES, buildSrt, captionLook, captionStyleOf, groupWords, parseSrt, spreadLines } from "../src/lib/editor/captions";
+import { CAPTION_STYLES, buildSrt, captionLook, captionStyleOf, groupWords, parseSrt, spreadLines, wordAt } from "../src/lib/editor/captions";
 import type { VideoClip } from "../src/lib/editor/types";
 
 test("parse an .srt with Windows line ends, tags and a broken block", () => {
@@ -46,6 +46,19 @@ test("spoken words become short captions: max words, pauses and phrase ends", ()
   expect(cues[2].end).toBe(2);
   expect(groupWords(words, 1)).toHaveLength(8);
   expect(groupWords(words, 2).every((c) => c.text.split(" ").length <= 2)).toBe(true);
+});
+
+test("which word is being said: from word times, or spread evenly when there are none", () => {
+  const w = (text: string, start: number, end: number) => ({ text, start, end });
+  const [cue] = groupWords([w("Fresh", 1, 1.4), w("bread", 1.5, 1.9), w("daily", 2.2, 2.8)], 3);
+  expect(cue.words).toEqual([0, 0.5, 1.2000000000000002]);
+  const layer = { start: cue.start, end: cue.end, words: cue.words };
+  expect(wordAt(layer, 3, 0.9)).toBe(-1);
+  expect(wordAt(layer, 3, 1.6)).toBe(1);
+  expect(wordAt(layer, 3, 2.5)).toBe(2);
+  // Typed or edited captions (no times, or a different word count) spread over the caption.
+  expect(wordAt({ start: 0, end: 3 }, 3, 1.1)).toBe(1);
+  expect(wordAt({ ...layer, words: [0, 0.5] }, 3, 2.9)).toBe(2);
 });
 
 test("every caption style is recognised again, whichever style it was switched from", () => {
