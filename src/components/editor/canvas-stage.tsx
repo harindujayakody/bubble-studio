@@ -264,7 +264,8 @@ export function CanvasStage(props: Props) {
                 }}
                 onPointerCancel={() => setMarquee(null)}
                 onDoubleClick={(e) => {
-                  if (source && e.target === canvasRef.current && !blurring) {
+                  // The selection-box drag captures the pointer, so the double-click lands on this sheet, not the canvas.
+                  if (source && (e.target === canvasRef.current || e.target === e.currentTarget) && !blurring) {
                     props.onSelect(null);
                     setPanTool(tool);
                   }

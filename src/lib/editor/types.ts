@@ -28,6 +28,8 @@ export type Adjustments = {
   fade: number; // 0..100
   vignette: number; // 0..100
   blur: number; // 0..100
+  /** Film grain, 0..100. Missing in designs saved before it existed. */
+  noise?: number;
 };
 
 export const DEFAULT_ADJUSTMENTS: Adjustments = {
@@ -38,6 +40,7 @@ export const DEFAULT_ADJUSTMENTS: Adjustments = {
   fade: 0,
   vignette: 0,
   blur: 0,
+  noise: 0,
 };
 
 export type Orientation = {

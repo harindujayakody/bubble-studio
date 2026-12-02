@@ -1633,7 +1633,7 @@ export function Editor({ stickers, music: musicLibrary }: { stickers: LibrarySti
               textareaRef={textareaRef}
             />
           )}
-          {tool === "text" && state.video && <CaptionsSection state={state} update={update} video={video} onSelect={setSelectedId} />}
+          {tool === "text" && state.video && <CaptionsSection state={state} update={update} video={video} getFile={() => (state.video ? files.current.get(state.video.id) : undefined)} onSelect={setSelectedId} />}
           {tool === "elements" && (
             <ElementsPanel
               state={state}

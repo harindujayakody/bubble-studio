@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Captions, Download, FileUp, Film, ImageIcon, Pause, Play, Plus, Scissors, Smile, Trash2, Type, Volume2, VolumeX } from "lucide-react";
+import { AudioLines, Captions, Download, FileUp, Film, ImageIcon, LoaderCircle, Pause, Play, Plus, Scissors, Smile, Trash2, Type, Volume2, VolumeX } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { useT } from "@/lib/i18n";
@@ -14,7 +14,21 @@ import type { LibraryTrack } from "@/lib/editor/sticker-library";
 import { formatTime, seekVideo, setVideoMuted } from "@/lib/editor/video";
 import { layerName, nextZ, stackOrder } from "@/lib/editor/layers";
 import { keptParts, reelAt, reelLength, removePart, speedOf, splitAt } from "@/lib/editor/segments";
-import { CAPTION_STYLES, buildSrt, captionLook, captionStyleOf, parseSrt, spreadLines, type CaptionStyle, type Cue } from "@/lib/editor/captions";
+import {
+  CAPTION_POSITIONS,
+  CAPTION_STYLES,
+  buildSrt,
+  captionLook,
+  captionStyleOf,
+  groupWords,
+  parseSrt,
+  spreadLines,
+  type CaptionPosition,
+  type CaptionStyle,
+  type Cue,
+} from "@/lib/editor/captions";
+import { CAPTION_LANGUAGES, transcribe, type CaptionLanguage } from "@/lib/editor/auto-captions";
+import { clipAudio } from "@/lib/editor/media-tools";
 import { SINHALA_RE } from "@/lib/editor/fonts";
 import { saveExport } from "@/lib/editor/save";
 import { Segmented } from "./watermark-panel";
@@ -25,15 +39,24 @@ type Update = (fn: (s: PostState) => PostState, key?: string) => void;
 const SPEEDS = ["0.5", "0.75", "1", "1.25", "1.5", "2"] as const;
 
 /** Text → Captions (reels): lines shown one after another, typed, pasted or from an .srt. */
+const WORDS = [
+  { id: "1", label: "1 word" },
+  { id: "2", label: "2 words" },
+  { id: "3", label: "3 words" },
+] as const;
+
 export function CaptionsSection({
   state,
   update,
   video,
+  getFile,
   onSelect,
 }: {
   state: PostState;
   update: Update;
   video: HTMLVideoElement | undefined;
+  /** The reel's video file, for automatic captions. */
+  getFile: () => Blob | undefined;
   onSelect: (id: string | null) => void;
 }) {
   const t = useT();
@@ -43,6 +66,12 @@ export function CaptionsSection({
   const style = captions.length ? captionStyleOf(captions[0]) : picked;
   const [script, setScript] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
+  const [language, setLanguage] = useState<CaptionLanguage>("english");
+  const [words, setWords] = useState<"1" | "2" | "3">("3");
+  /** Automatic captions: the model download's share done, or "listening" while it transcribes. */
+  const [auto, setAuto] = useState<number | "listening" | null>(null);
+  const currentY = captions[0]?.y ?? 0.8;
+  const position: CaptionPosition = CAPTION_POSITIONS.reduce((best, p) => (Math.abs(p.y - currentY) < Math.abs(best.y - currentY) ? p : best)).id;
 
   const layer = (c: Cue, z: number): TextLayer => ({
     id: crypto.randomUUID(),
@@ -51,6 +80,7 @@ export function CaptionsSection({
     end: c.end,
     z,
     ...captionLook(style, SINHALA_RE.test(c.text)),
+    y: CAPTION_POSITIONS.find((p) => p.id === position)!.y,
   });
   // Pasted lines and .srt files replace the captions; "at playhead" adds one.
   const replace = (cues: Cue[]) => {
@@ -73,8 +103,33 @@ export function CaptionsSection({
     setPicked(st);
     update((s) => ({
       ...s,
-      texts: s.texts.map((t) => (t.caption ? { ...t, ...captionLook(st, SINHALA_RE.test(t.text)), id: t.id, text: t.text, start: t.start, end: t.end, z: t.z } : t)),
+      texts: s.texts.map((t) => (t.caption ? { ...t, ...captionLook(st, SINHALA_RE.test(t.text)), id: t.id, text: t.text, start: t.start, end: t.end, z: t.z, x: t.x, y: t.y } : t)),
     }));
+  };
+  const setPosition = (id: CaptionPosition) => {
+    const y = CAPTION_POSITIONS.find((p) => p.id === id)!.y;
+    update((s) => ({ ...s, texts: s.texts.map((t) => (t.caption ? { ...t, y } : t)) }), "captions:position");
+  };
+  // Listen to the reel's trimmed stretch and turn what's said into short captions.
+  const generate = async () => {
+    const file = getFile();
+    if (!file) return void toast.error("The video isn't loaded yet");
+    setAuto(0);
+    try {
+      const audio = await clipAudio(file, clip.trimStart, clip.trimEnd);
+      if (!audio) return void toast.error("This video has no sound to caption");
+      const spoken = await transcribe(audio, language, (f) => setAuto(f >= 1 ? "listening" : f));
+      const cues = groupWords(
+        spoken.map((w) => ({ ...w, start: w.start + clip.trimStart, end: w.end + clip.trimStart })),
+        Number(words),
+      );
+      if (!cues.length) return void toast("No speech found in this reel");
+      replace(cues);
+    } catch (e) {
+      toast.error("Couldn't make captions", { description: (e as Error).message });
+    } finally {
+      setAuto(null);
+    }
   };
   const downloadSrt = () => {
     const srt = buildSrt(
@@ -90,7 +145,33 @@ export function CaptionsSection({
         {t("Most reels are watched with the sound off. Add lines that show one after another.")}
       </p>
       <div className="grid gap-3">
+        <div className="grid gap-2 rounded-lg border border-rule p-3">
+          <span className="text-[13px] font-medium text-ink">{t("Auto captions")}</span>
+          <Segmented label="Spoken language" value={language} onChange={setLanguage} options={CAPTION_LANGUAGES} />
+          <Segmented label="Words per caption" value={words} onChange={setWords} options={[...WORDS]} />
+          {auto === null ? (
+            <Button size="sm" onClick={() => void generate()}>
+              <AudioLines /> {t("Make captions from speech")}
+            </Button>
+          ) : (
+            <div className="grid gap-1.5" role="status" aria-live="polite">
+              <span className="flex items-center gap-2 text-[13px] text-ink">
+                <LoaderCircle className="size-3.5 animate-spin" />
+                {auto === "listening" ? t("Listening to the reel…") : `${t("Downloading the speech model…")} ${Math.round(auto * 100)}%`}
+              </span>
+              {auto !== "listening" && (
+                <div className="h-1.5 overflow-hidden rounded-full bg-tile" role="progressbar" aria-label="Download" aria-valuenow={Math.round(auto * 100)} aria-valuemin={0} aria-valuemax={100}>
+                  <div className="h-full rounded-full bg-brand transition-[width] duration-200" style={{ width: `${auto * 100}%` }} />
+                </div>
+              )}
+            </div>
+          )}
+          <p className="text-xs text-pretty text-ink-soft">
+            {t("Runs on this device, so your sound isn't uploaded. The first time, it downloads the speech model (77 MB).")}
+          </p>
+        </div>
         <Segmented label="Caption style" value={style} onChange={setStyle} options={CAPTION_STYLES} />
+        <Segmented label="Caption position" value={position} onChange={setPosition} options={[...CAPTION_POSITIONS]} />
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" size="sm" onClick={addAtPlayhead}>
             <Plus /> Add at playhead

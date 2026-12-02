@@ -11,6 +11,9 @@ This file is generated from `changelog.json` with `npm run changelog`.
 
 ### Added
 
+- Auto captions for reels (Text → Captions): speech becomes Canva-style captions in English or Spanish, 1 to 3 words at a time, made on this device; the speech model (77 MB) downloads the first time
+- Caption styles Pop (bold capitals with a thick outline) and Pill (dark on a white rounded box), and a Top, Middle or Bottom position for all captions
+- Noise (Adjust): film grain for photos and reels, from a light touch to heavy grain; in reels it moves like real film
 - Blur areas: resize from the top, bottom and sides as well as the corners, and turn them with Rotation
 - Background removal downloads its model on first use (4.5 MB, checked), with a note before and a progress bar; Best edges adds 179 MB only if you turn it on
 - Best edges for background removal (desktop): downloads the IS-Net model once (179 MB, checked) for cleaner hair and edges; removal runs on the GPU with WebGPU when available
@@ -61,6 +64,8 @@ This file is generated from `changelog.json` with `npm run changelog`.
 
 ### Fixed
 
+- Double-click a photo to move it inside the post works again (it stopped after multi-select arrived), e.g. to slide a tall photo up or down in a square post
+- Switching caption style no longer keeps the previous style's outline
 - The tool bar no longer jumps back to the active tool while you scroll it on short screens
 - A newly uploaded watermark logo now shows in the preview straight away
 - The previous clip's sound no longer keeps playing after switching clips

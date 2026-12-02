@@ -70,7 +70,7 @@ The installers aren't code-signed yet, so Windows may show *"Windows protected y
 - Background music with volume, fade and auto-fit to the clip
 - **Fast MP4 export**, frame by frame with WebCodecs
 - **Photo slideshows**, **merge videos** (with transitions) and **extract audio** (MP3, M4A, WAV)
-- **Cut and speed**, and **captions** (typed, pasted or .srt)
+- **Cut and speed**, and **captions**: automatic from speech (English or Spanish, 1 to 3 words at a time), typed, pasted or .srt
 
 </td>
 <td valign="top">
@@ -104,6 +104,8 @@ The installers aren't code-signed yet, so Windows may show *"Windows protected y
 - Background removal models aren't in the installer. The first time you use it, the app downloads the U²-Netp
   model (4.5 MB) once, plus the IS-Net model (179 MB) if you turn on **Best edges**, from the rembg project's GitHub
   releases. Each is checked against a fixed checksum and then works offline. Your photos never leave the device.
+- **Auto captions** download the Whisper speech model (77 MB, a fixed version) from Hugging Face the first time you
+  use them; the browser keeps it. The reel's sound is turned into text on your device and never uploaded.
 
 ## Develop
 
@@ -201,7 +203,8 @@ Fonts are from Google Fonts via [Fontsource](https://fontsource.org) (SIL Open F
 Background removal uses [U²-Net](https://github.com/xuebinqin/U-2-Net) and, for Best edges,
 [IS-Net / DIS](https://github.com/xuebinqin/DIS) (both Apache-2.0, as published by
 [rembg](https://github.com/danielgatis/rembg), MIT) on
-[ONNX Runtime](https://onnxruntime.ai) (MIT). Template sample photos are from [Unsplash](https://unsplash.com)
+[ONNX Runtime](https://onnxruntime.ai) (MIT). Auto captions use [Whisper](https://github.com/openai/whisper)
+(MIT) via [transformers.js](https://github.com/huggingface/transformers.js) (Apache-2.0). Template sample photos are from [Unsplash](https://unsplash.com)
 (Unsplash License); photographers are listed in [`public/samples/CREDITS.md`](public/samples/CREDITS.md).
 
 ## License

@@ -88,6 +88,28 @@ export async function extractAudio(
   }
 }
 
+/** The clip's sound between `start` and `end` (source seconds), mono at 16 kHz as speech-to-text wants. Null when it has none. */
+export async function clipAudio(file: Blob, start: number, end: number): Promise<Float32Array | null> {
+  const input = new Input({ source: new BlobSource(file), formats: ALL_FORMATS });
+  try {
+    const track = await input.getPrimaryAudioTrack();
+    if (!track) return null;
+    // An offline context resamples and mixes down to one channel for us.
+    const ctx = new OfflineAudioContext(1, Math.max(1, Math.ceil((end - start) * 16_000)), 16_000);
+    for await (const { buffer, timestamp } of new AudioBufferSink(track).buffers(start, end)) {
+      const src = ctx.createBufferSource();
+      src.buffer = buffer;
+      src.connect(ctx.destination);
+      const at = timestamp - start;
+      if (at >= 0) src.start(at);
+      else src.start(0, -at);
+    }
+    return (await ctx.startRendering()).getChannelData(0);
+  } finally {
+    input.dispose?.();
+  }
+}
+
 /* ------------------------------------------------------------- merge videos */
 
 export type MergeSize = "first" | "story" | "landscape" | "square";

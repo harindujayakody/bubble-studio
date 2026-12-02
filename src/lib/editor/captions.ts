@@ -6,14 +6,26 @@ import { reelAt, reelLength, sourceAt } from "./segments";
  * seconds, like every reel layer), so the timeline, undo and both exporters already handle them.
  * One style applies to all of them.
  */
-export type CaptionStyle = "box" | "outline" | "highlight";
+export type CaptionStyle = "box" | "outline" | "highlight" | "pop" | "pill";
 export type Cue = { start: number; end: number; text: string };
+/** One spoken word and when it's said, in source seconds. */
+export type Word = { text: string; start: number; end: number };
 
 export const CAPTION_STYLES: { id: CaptionStyle; label: string; hint: string }[] = [
+  { id: "pop", label: "Pop", hint: "Big bold capitals with a thick outline" },
+  { id: "pill", label: "Pill", hint: "Dark on a white rounded box" },
   { id: "box", label: "Box", hint: "White on a dark box" },
   { id: "outline", label: "Outline", hint: "Bold white with a dark outline" },
   { id: "highlight", label: "Highlight", hint: "Dark on a yellow box" },
 ];
+
+/** Where captions sit on the reel (their centre, as a share of the height). */
+export const CAPTION_POSITIONS = [
+  { id: "top", label: "Top", y: 0.2 },
+  { id: "middle", label: "Middle", y: 0.5 },
+  { id: "bottom", label: "Bottom", y: 0.8 },
+] as const;
+export type CaptionPosition = (typeof CAPTION_POSITIONS)[number]["id"];
 
 /** The look of a caption in a style: everything except its words, timing, id and stacking. */
 export function captionLook(style: CaptionStyle, sinhala: boolean): Omit<TextLayer, "id" | "text" | "z" | "start" | "end"> {
@@ -33,7 +45,13 @@ export function captionLook(style: CaptionStyle, sinhala: boolean): Omit<TextLay
     fill: DEFAULT_FILL,
     rotation: 0,
     caption: true,
+    // Every style sets these, so switching styles never keeps the last one's outline.
+    outline: { ...DEFAULT_OUTLINE, on: false },
   };
+  if (style === "pop")
+    return { ...base, fontSize: 76, fontWeight: 800, uppercase: !sinhala, letterSpacing: 2, shadow: true, outline: { ...DEFAULT_OUTLINE, on: true, width: 90, color: "#000000" } };
+  if (style === "pill")
+    return { ...base, color: "#111111", fill: { ...DEFAULT_FILL, mode: "box", color: "#ffffff", opacity: 100, radius: 100, padding: 90 } };
   if (style === "outline") return { ...base, fontSize: 60, fontWeight: 800, outline: { ...DEFAULT_OUTLINE, on: true, width: 45, color: "#000000" } };
   if (style === "highlight") return { ...base, color: "#111111", fill: { ...DEFAULT_FILL, mode: "lines", color: "#ffe14d", opacity: 100, radius: 25, padding: 35 } };
   return { ...base, fill: { ...DEFAULT_FILL, mode: "lines", color: "#000000", opacity: 70, radius: 25, padding: 35 } };
@@ -42,8 +60,9 @@ export function captionLook(style: CaptionStyle, sinhala: boolean): Omit<TextLay
 /** Which style a set of captions is using (from the first one). */
 export function captionStyleOf(layer: TextLayer | undefined): CaptionStyle {
   if (!layer) return "box";
-  if (layer.outline?.on) return "outline";
-  return layer.fill.color.toLowerCase() === "#ffe14d" ? "highlight" : "box";
+  if (layer.outline?.on) return layer.shadow ? "pop" : "outline";
+  const fill = layer.fill.color.toLowerCase();
+  return fill === "#ffe14d" ? "highlight" : fill === "#ffffff" ? "pill" : "box";
 }
 
 const time = (h: string, m: string, s: string, ms: string) => Number(h) * 3600 + Number(m) * 60 + Number(s) + Number(ms.padEnd(3, "0")) / 1000;
@@ -97,4 +116,32 @@ export function spreadLines(text: string, clip: VideoClip): Cue[] {
     at += span;
     return cue;
   });
+}
+
+/**
+ * Short captions from spoken words, Canva style: at most `max` words each, a new one after a
+ * pause or the end of a phrase, and no flicker between ones said back to back.
+ */
+export function groupWords(words: Word[], max: number): Cue[] {
+  const cues: Cue[] = [];
+  let cur: Word[] = [];
+  const flush = () => {
+    if (cur.length) cues.push({ start: cur[0].start, end: cur[cur.length - 1].end, text: cur.map((w) => w.text).join(" ") });
+    cur = [];
+  };
+  for (const w of words) {
+    const text = w.text.trim();
+    if (!text) continue;
+    if (cur.length && (cur.length >= max || w.start - cur[cur.length - 1].end > 0.6)) flush();
+    cur.push({ ...w, text });
+    if (/[.!?…,;:]["')\]]*$/.test(text)) flush();
+  }
+  flush();
+  for (let i = 0; i < cues.length; i++) {
+    const next = cues[i + 1];
+    // Close short gaps so the caption doesn't blink off between phrases; keep each readable.
+    if (next && next.start - cues[i].end < 0.4) cues[i].end = next.start;
+    cues[i].end = Math.max(cues[i].end, Math.min(cues[i].start + 0.35, next?.start ?? Infinity));
+  }
+  return cues;
 }

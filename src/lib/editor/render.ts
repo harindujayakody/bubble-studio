@@ -424,6 +424,23 @@ type RenderOptions = {
   lookOverride?: { filter: string; strength: number; neutralAdjust?: boolean };
 };
 
+/** A tile of random grey for film grain, made once. */
+let grainTile: HTMLCanvasElement | null = null;
+function grain() {
+  if (grainTile) return grainTile;
+  const c = document.createElement("canvas");
+  c.width = c.height = 256;
+  const ctx = c.getContext("2d")!;
+  const img = ctx.createImageData(256, 256);
+  for (let i = 0; i < img.data.length; i += 4) {
+    const v = 128 + (Math.random() - 0.5) * 255;
+    img.data[i] = img.data[i + 1] = img.data[i + 2] = v;
+    img.data[i + 3] = 255;
+  }
+  ctx.putImageData(img, 0, 0);
+  return (grainTile = c);
+}
+
 export function drawPhotoLook(
   ctx: CanvasRenderingContext2D,
   source: Source,
@@ -435,13 +452,15 @@ export function drawPhotoLook(
   dw: number,
   dh: number,
   lookOverride?: RenderOptions["lookOverride"],
+  /** Reel time in seconds; grain moves with it. */
+  time?: number,
 ) {
   const scale = dw / postDims(state).w;
   const look = resolveLook(
     lookOverride?.filter ?? state.filter,
     lookOverride?.strength ?? state.filterStrength,
     lookOverride?.neutralAdjust
-      ? { brightness: 0, contrast: 0, saturation: 0, warmth: 0, fade: 0, vignette: 0, blur: 0 }
+      ? { brightness: 0, contrast: 0, saturation: 0, warmth: 0, fade: 0, vignette: 0, blur: 0, noise: 0 }
       : state.adjust,
     scale,
   );
@@ -476,6 +495,20 @@ export function drawPhotoLook(
     g.addColorStop(1, `rgba(0,0,0,${(look.vignette * 0.8).toFixed(3)})`);
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, dw, dh);
+  }
+
+  if (look.noise > 0) {
+    // Grain is sized in post pixels so it looks the same in the preview and the export. In a reel
+    // it moves with the video's time, like real film grain; a photo's stays put.
+    const pattern = ctx.createPattern(grain(), "repeat")!;
+    const shift = time === undefined ? 0 : Math.floor(time * 24) * 97;
+    pattern.setTransform(new DOMMatrix().scale(scale * 1.5).translate(shift % 256, (shift * 3) % 256));
+    ctx.globalCompositeOperation = "overlay";
+    ctx.globalAlpha = Math.min(1, look.noise * 1.1);
+    ctx.fillStyle = pattern;
+    ctx.fillRect(0, 0, dw, dh);
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = "source-over";
   }
   ctx.restore();
 }
@@ -643,7 +676,7 @@ export function renderPost(ctx: CanvasRenderingContext2D, opts: RenderOptions): 
     ctx.beginPath();
     ctx.rect(0, 0, width, height);
     ctx.clip();
-    drawPhotoLook(ctx, source, state, crop.x, crop.y, crop.size, crop.size / post.aspect, width, height, lookOverride);
+    drawPhotoLook(ctx, source, state, crop.x, crop.y, crop.size, crop.size / post.aspect, width, height, lookOverride, time);
     ctx.restore();
   }
 

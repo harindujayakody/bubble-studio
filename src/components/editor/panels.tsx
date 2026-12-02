@@ -447,11 +447,12 @@ const ADJUST_FIELDS: { key: keyof Adjustments; label: string; min: number; max: 
   { key: "fade", label: "Fade", min: 0, max: 100 },
   { key: "vignette", label: "Vignette", min: 0, max: 100 },
   { key: "blur", label: "Blur", min: 0, max: 100 },
+  { key: "noise", label: "Noise", min: 0, max: 100 },
 ];
 
 export function AdjustPanel({ source, state, update }: { source: Source | null; state: PostState; update: Update }) {
   if (!source) return <NeedsPhoto what="Adjustments" />;
-  const dirty = ADJUST_FIELDS.some((f) => state.adjust[f.key] !== DEFAULT_ADJUSTMENTS[f.key]);
+  const dirty = ADJUST_FIELDS.some((f) => (state.adjust[f.key] ?? 0) !== DEFAULT_ADJUSTMENTS[f.key]);
   return (
     <PanelSection
       title="Adjust"
@@ -471,7 +472,7 @@ export function AdjustPanel({ source, state, update }: { source: Source | null; 
           <RangeField
             key={f.key}
             label={f.label}
-            value={state.adjust[f.key]}
+            value={state.adjust[f.key] ?? 0}
             min={f.min}
             max={f.max}
             centered={f.min < 0}

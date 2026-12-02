@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { buildSrt, parseSrt, spreadLines } from "../src/lib/editor/captions";
+import { CAPTION_STYLES, buildSrt, captionLook, captionStyleOf, groupWords, parseSrt, spreadLines } from "../src/lib/editor/captions";
 import type { VideoClip } from "../src/lib/editor/types";
 
 test("parse an .srt with Windows line ends, tags and a broken block", () => {
@@ -34,4 +34,24 @@ test("an .srt follows the reel's cuts and speed, and round-trips", () => {
   );
   expect(srt).toBe("1\n00:00:00,250 --> 00:00:00,750\nfirst\n\n2\n00:00:01,500 --> 00:00:02,500\nlast\n");
   expect(parseSrt(srt).map((c) => c.text)).toEqual(["first", "last"]);
+});
+
+test("spoken words become short captions: max words, pauses and phrase ends", () => {
+  const w = (text: string, start: number, end: number) => ({ text, start, end });
+  const words = [w(" Hola", 0, 0.3), w(" a", 0.3, 0.4), w(" todos,", 0.4, 0.8), w(" hoy", 0.85, 1.1), w(" vamos", 1.1, 1.4), w(" a", 1.4, 1.5), w(" cocinar", 1.5, 2), w(" pan.", 3.2, 3.6)];
+  const cues = groupWords(words, 3);
+  expect(cues.map((c) => c.text)).toEqual(["Hola a todos,", "hoy vamos a", "cocinar", "pan."]);
+  // Back-to-back captions touch; a real pause (2 → 3.2) stays.
+  expect(cues[0].end).toBe(0.85);
+  expect(cues[2].end).toBe(2);
+  expect(groupWords(words, 1)).toHaveLength(8);
+  expect(groupWords(words, 2).every((c) => c.text.split(" ").length <= 2)).toBe(true);
+});
+
+test("every caption style is recognised again, whichever style it was switched from", () => {
+  for (const from of CAPTION_STYLES)
+    for (const to of CAPTION_STYLES) {
+      const layer = { id: "c", text: "Hi", z: 1, ...captionLook(from.id, false) };
+      expect(captionStyleOf({ ...layer, ...captionLook(to.id, false) }), `${from.id} → ${to.id}`).toBe(to.id);
+    }
 });

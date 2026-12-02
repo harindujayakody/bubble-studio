@@ -15,6 +15,10 @@ on:
 permissions:
   contents: read
 
+env:
+  # transformers.js pulls in onnxruntime-node; the app only uses the web build, so skip its GPU downloads.
+  ONNXRUNTIME_NODE_INSTALL: skip
+
 # One run per branch or tag: a new push to main can't cancel a release that's building.
 concurrency:
   group: desktop-release-${{ github.ref }}

@@ -335,6 +335,8 @@ export type ResolvedLook = {
   fade: number;
   vignette: number;
   blurPx: number;
+  /** Film grain, 0..1. */
+  noise: number;
 };
 
 /**
@@ -386,5 +388,6 @@ export function resolveLook(
     fade: Math.min(1, (preset.fade ?? 0) * t + (adjust.fade / 100) * 0.35),
     vignette: Math.min(1, (preset.vignette ?? 0) * t + (adjust.vignette / 100) * 0.8),
     blurPx,
+    noise: (adjust.noise ?? 0) / 100,
   };
 }
