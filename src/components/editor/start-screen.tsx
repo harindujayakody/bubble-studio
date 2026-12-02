@@ -345,7 +345,7 @@ function ToolTile({ icon, title, body, onClick }: { icon: React.ReactNode; title
     <button
       type="button"
       onClick={onClick}
-      className="tool-button group flex min-h-36 flex-col rounded-2xl border border-rule bg-sheet p-4 text-left outline-none transition-[translate,border-color,background-color] duration-200 ease-out hover:-translate-y-0.5 hover:border-brand/50 hover:bg-brand-wash/40 focus-visible:ring-2 focus-visible:ring-aqua"
+      className="tool-button group flex flex-col rounded-2xl border border-rule bg-sheet p-4 text-left outline-none transition-[translate,border-color,background-color] duration-200 ease-out hover:-translate-y-0.5 hover:border-brand/50 hover:bg-brand-wash/40 focus-visible:ring-2 focus-visible:ring-aqua"
     >
       <span className="flex items-start justify-between">
         <span className="grid size-11 place-items-center rounded-xl bg-brand-wash text-brand transition-colors duration-200 group-hover:bg-brand group-hover:text-white">
@@ -353,7 +353,7 @@ function ToolTile({ icon, title, body, onClick }: { icon: React.ReactNode; title
         </span>
         <ArrowUpRight className="size-4 text-ink-soft transition-[color,translate] duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-brand" />
       </span>
-      <span className="mt-auto pt-4 font-heading text-[15px] leading-tight font-semibold text-balance text-ink">{t(title)}</span>
+      <span className="mt-4 font-heading text-[15px] leading-tight font-semibold text-ink">{t(title)}</span>
       <span className="mt-1 text-[13px] leading-snug text-pretty text-ink-soft">{t(body)}</span>
     </button>
   );
