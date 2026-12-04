@@ -91,7 +91,7 @@ The installers aren't code-signed yet, so Windows may show *"Windows protected y
 </table>
 
 <p align="center">
-  <img src="docs/images/editor.png" alt="Editor with a photo post and neon text effect" width="49%" />
+  <img src="docs/images/editor.png" alt="Editor: a bakery post with glowing headline text" width="49%" />
   <img src="docs/images/elements.png" alt="Elements browser" width="49%" />
 </p>
 
