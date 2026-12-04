@@ -137,7 +137,7 @@ export function CaptionsSection({
   const generate = async () => {
     const file = getFile();
     if (!file) return void toast.error("The video isn't loaded yet");
-    setAuto(0);
+    setAuto("listening"); // the download bar shows only if the model isn't saved yet
     try {
       const audio = await clipAudio(file, clip.trimStart, clip.trimEnd);
       if (!audio) return void toast.error("This video has no sound to caption");

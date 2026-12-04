@@ -4,8 +4,9 @@
     {
       "version": "1.3",
       "date": "2026-11-08",
-      "title": "Templates, brand kit and pro design tools",
+      "title": "Captions, brand kit and pro design tools",
       "added": [
+        "Auto captions download the speech model once and keep it: later they load from this device, even offline",
         "Captions: a Border slider, All capitals on or off, and an exact height for all captions at once",
         "Karaoke captions: the word being said lights up as the reel plays (black text with a white border, the spoken word yellow with a black border by default); pick the text, border, spoken-word colours and a spoken-word font",
         "Typewriter captions: words appear one by one as they're said; with automatic captions they follow the real word timings",
@@ -28,11 +29,8 @@
         "Captions for reels (Text → Captions): add at the playhead, paste a script to spread over the reel, or import an .srt; box, outline or highlight style; download an .srt for Facebook",
         "Reel cuts and speed: split a clip at the playhead, delete the parts you don't want, and play it at 0.5x to 2x; preview and export skip the deleted parts",
         "Merge videos: choose a transition between clips (cut, crossfade, fade to black or white, slide, zoom) with its length; the sound crossfades too",
-        "38 new templates (69 in all), including 9:16 stories: photo posters, quote cards, social-post mockups, polaroids and photo dumps, product podiums, price lists, \"new drop\" and holiday cards, with new Events, Quotes and Social categories",
         "AI writer (Text → Write with AI): headline, design text or a caption with hashtags in English, Sinhala or Tamil, with your own OpenRouter key kept on this computer",
         "Signature watermark: type your name in a handwriting font, or sign with the mouse, finger or pen",
-        "Templates library: 31 templates in 7 categories (grand opening, sale, new arrival, food, opening hours, thank you, festivals) in English and Sinhala, with a switch to restyle them with your brand",
-        "Save your own designs as templates (New → Save as template)",
         "Brand kit (Settings): logos, brand colours and heading/body fonts, offered first everywhere; export and import as a .bubblebrand file",
         "Text effects: curve, glow, neon, hollow, gradient and echo",
         "Photo frames: 12 shapes to put a photo in, with zoom, move and border",
@@ -46,13 +44,13 @@
         "What's new in Settings, and this changelog"
       ],
       "improved": [
+        "Smoother dragging: the photo and its look are drawn once and reused while you move layers; big photos are scaled down for the preview",
+        "What's new shows the 3 newest changes",
         "Start page: new More tools cards; the templates section is gone (New → Save as template too)",
         "Copy and paste several layers at once (Ctrl/Cmd+C and V), keeping their order and groups",
         "More of the interface in Sinhala: panel help, photo and caption tips, sizes",
         "Smaller page thumbnails on phones, so the canvas keeps more room",
         "Releases are published on purpose (npm run release or Run workflow) instead of on every push; dependency updates arrive as weekly pull requests",
-        "Template photo slots show fitting sample photos (bundled, from Unsplash) instead of grey boxes; click Use my photo to replace one",
-        "Template gallery shows one size at a time (1:1, 4:5 or 9:16) so the grid is even, and every template is available in every size",
         "Merged videos are named after the first clip, e.g. beach_merge.mp4, and never overwrite an existing file",
         "Copy and paste text and image layers between designs with Ctrl/Cmd+C and Ctrl/Cmd+V",
         "Twenty additional offline fonts and a searchable, grouped font picker",

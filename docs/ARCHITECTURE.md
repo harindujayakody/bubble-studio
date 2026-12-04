@@ -49,12 +49,12 @@ src/
     editor/
       editor.tsx          The editor shell: state, history, tools, top bar, file inputs, autosave, export buttons
       canvas-stage.tsx    The canvas: fits the post, draws it, layer handles, crop/pan/blur/draw interactions
-      start-screen.tsx    Start page: create cards, templates, recent designs, tools, footer
+      start-screen.tsx    Start page: create cards, recent designs, tools, footer
       panels.tsx          Photo, Filters, Adjust, Crop, Text panels
       panels-extra.tsx    Elements browser, sticker/shape/frame editor, Blur
       bulk-panel.tsx      Bulk photos and reels, separate edits, variations
       reel.tsx, music-panel.tsx   Video, timeline and music
-      …                   draw, brand kit, watermark, magic resize, media tools, settings, templates gallery
+      …                   draw, brand kit, watermark, magic resize, media tools, settings
   lib/
     theme.ts              Light/dark without a provider (class on <html>, pre-paint script)
     editor/
@@ -69,7 +69,7 @@ src/
       fast-export.ts      Reel export frame-by-frame with WebCodecs (Mediabunny)
       video.ts            Real-time reel recording fallback (MediaRecorder + Web Audio)
       media-tools.ts      Merge videos, extract audio
-      templates.ts, resize.ts, bg-remove.ts        Templates, magic resize, background removal
+      resize.ts, bg-remove.ts                     Magic resize, background removal
 desktop/                  Electron main + preload; desktop/web is the static build (generated)
 scripts/                  desktop-build.mjs, copy-ort.mjs (ONNX runtime files), changelog.mjs
 public/                   custom_icons/ (sticker library), music/, favicon
@@ -120,7 +120,7 @@ Rules that keep it simple:
 ## Rendering: one function for everything
 
 `renderPost(ctx, { source, assets, state, width, time })` draws a complete post onto any canvas.
-The editor preview, filter thumbnails, template previews, bulk previews, JPG/PNG export and every
+The editor preview, filter thumbnails, bulk previews, JPG/PNG export and every
 reel frame all call it, so **what you see is what you export**.
 
 ```mermaid

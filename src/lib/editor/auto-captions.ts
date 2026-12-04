@@ -22,7 +22,7 @@ type Chunk = { text: string; timestamp: [number, number | null] };
 type Recognizer = (audio: Float32Array, options: object) => Promise<{ chunks?: Chunk[] }>;
 let recognizer: Promise<Recognizer> | null = null;
 
-/** Load Whisper once; `onProgress` gets the download's share done (0..1) the first time. */
+/** Load Whisper once: from the browser's saved copy, or downloaded (`onProgress` gets the share done, 0..1) the first time. */
 function load(onProgress: (fraction: number) => void) {
   recognizer ??= (async () => {
     const t = await import("@huggingface/transformers");
@@ -32,23 +32,43 @@ function load(onProgress: (fraction: number) => void) {
     const wasm = t.env.backends.onnx.wasm!;
     wasm.wasmPaths = undefined;
     wasm.numThreads = 1;
-    const files = new Map<string, { loaded: number; total: number }>();
-    const asr = await t.pipeline("automatic-speech-recognition", MODEL, {
-      revision: REVISION,
-      dtype: { encoder_model: "q8", decoder_model_merged: "q8" },
-      device: "wasm",
-      progress_callback: (p: { status: string; file?: string; loaded?: number; total?: number }) => {
-        if (p.status !== "progress" || !p.file || !p.total) return;
-        files.set(p.file, { loaded: p.loaded ?? 0, total: p.total });
-        let loaded = 0;
-        let total = 0;
-        for (const f of files.values()) {
-          loaded += f.loaded;
-          total += f.total;
-        }
-        onProgress(loaded / total);
-      },
-    });
+    // Some of transformers.js's checks ask for the model's "main" files instead of the pinned
+    // version, which would need the network; answer them from the saved pinned copy.
+    if (typeof caches !== "undefined") {
+      const store = await caches.open("transformers-cache");
+      t.env.useCustomCache = true;
+      t.env.customCache = {
+        match: async (key: string | Request) => {
+          const url = typeof key === "string" ? key : key.url;
+          return (await store.match(url)) ?? store.match(url.replace("/resolve/main/", `/resolve/${REVISION}/`));
+        },
+        put: (key: string | Request, response: Response) => store.put(key, response),
+      };
+    }
+    const options = { revision: REVISION, dtype: { encoder_model: "q8", decoder_model_merged: "q8" }, device: "wasm" } as const;
+    let asr;
+    try {
+      // Saved from an earlier time: load it without the network, so it also works offline.
+      asr = await t.pipeline("automatic-speech-recognition", MODEL, { ...options, local_files_only: true });
+    } catch {
+      const files = new Map<string, { loaded: number; total: number }>();
+      asr = await t.pipeline("automatic-speech-recognition", MODEL, {
+        ...options,
+        progress_callback: (p: { status: string; file?: string; loaded?: number; total?: number }) => {
+          if (p.status !== "progress" || !p.file || !p.total) return;
+          files.set(p.file, { loaded: p.loaded ?? 0, total: p.total });
+          let loaded = 0;
+          let total = 0;
+          for (const f of files.values()) {
+            loaded += f.loaded;
+            total += f.total;
+          }
+          onProgress(loaded / total);
+        },
+      });
+      // Ask the browser to keep it rather than clear it when space runs low.
+      void navigator.storage?.persist?.().catch(() => {});
+    }
     return asr as unknown as Recognizer;
   })().catch((err) => {
     recognizer = null;

@@ -369,8 +369,9 @@ export function resolveLook(
     `hue-rotate(${mix("hue").toFixed(1)}deg)`,
     blurPx > 0 ? `blur(${blurPx.toFixed(2)}px)` : "",
   ]
-    .filter(Boolean)
-    .join(" ");
+    // Neutral steps change nothing but still cost a full filter pass on every draw.
+    .filter((f) => f && !["brightness(1.000)", "contrast(1.000)", "saturate(1.000)", "sepia(0.000)", "grayscale(0.000)", "hue-rotate(0.0deg)"].includes(f))
+    .join(" ") || "none";
 
   const tints: Tint[] = [];
   if (preset.tint) tints.push({ ...preset.tint, alpha: preset.tint.alpha * t });

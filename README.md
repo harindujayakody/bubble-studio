@@ -15,6 +15,8 @@ your photos, videos and designs are never uploaded.
 ![Windows](https://img.shields.io/badge/Windows-10%2F11-0078d4)
 ![macOS](https://img.shields.io/badge/macOS-Apple%20Silicon-111111)
 
+**Version 1.3** · new: automatic captions with karaoke and typewriter styles, any Google Font, film grain, smoother dragging
+
 [Download](#download) · [Features](#features) · [Architecture](docs/ARCHITECTURE.md) · [Roadmap](docs/ROADMAP.md) · [Changelog](CHANGELOG.md)
 
 <img src="docs/images/start.png" alt="Bubble Studio start page with create cards and tools" width="100%" />
@@ -89,7 +91,7 @@ The installers aren't code-signed yet, so Windows may show *"Windows protected y
 </table>
 
 <p align="center">
-  <img src="docs/images/editor.png" alt="Editor with a sale template and neon text effect" width="49%" />
+  <img src="docs/images/editor.png" alt="Editor with a photo post and neon text effect" width="49%" />
   <img src="docs/images/elements.png" alt="Elements browser" width="49%" />
 </p>
 
@@ -205,7 +207,7 @@ Background removal uses [U²-Net](https://github.com/xuebinqin/U-2-Net) and, for
 [IS-Net / DIS](https://github.com/xuebinqin/DIS) (both Apache-2.0, as published by
 [rembg](https://github.com/danielgatis/rembg), MIT) on
 [ONNX Runtime](https://onnxruntime.ai) (MIT). Auto captions use [Whisper](https://github.com/openai/whisper)
-(MIT) via [transformers.js](https://github.com/huggingface/transformers.js) (Apache-2.0). Template sample photos are from [Unsplash](https://unsplash.com)
+(MIT) via [transformers.js](https://github.com/huggingface/transformers.js) (Apache-2.0). Sample photos are from [Unsplash](https://unsplash.com)
 (Unsplash License); photographers are listed in [`public/samples/CREDITS.md`](public/samples/CREDITS.md).
 
 ## License

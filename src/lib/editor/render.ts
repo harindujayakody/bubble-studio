@@ -666,6 +666,31 @@ function applyRegions(
   }
 }
 
+/** Each photo's last drawn layer (see renderPost). */
+const photoLayers = new WeakMap<Source, { key: string; canvas: HTMLCanvasElement }>();
+/** Halved copies of each photo, made once. Scaling a 12 MP photo down on every frame made dragging stutter. */
+const halves = new WeakMap<Source, Source[]>();
+/** The smallest halved copy that still has 2+ photo pixels per canvas pixel (`density` = photo px per canvas px), and its scale. */
+export function halved(source: Source, density: number): [Source, number] {
+  let list = halves.get(source);
+  if (!list) halves.set(source, (list = [source]));
+  let n = 0;
+  while (n < 4 && density / 2 ** (n + 1) >= 2 && list[n].width >= 4) {
+    if (!list[n + 1]) {
+      const prev = list[n];
+      const c = document.createElement("canvas");
+      c.width = prev.width >> 1;
+      c.height = prev.height >> 1;
+      const x = c.getContext("2d")!;
+      x.imageSmoothingQuality = "high";
+      x.drawImage(prev, 0, 0, c.width, c.height);
+      list[n + 1] = c;
+    }
+    n++;
+  }
+  return [list[n], list[n].width / source.width];
+}
+
 /** Draw the finished post. Used for the live canvas, thumbnails and export alike. */
 export function renderPost(ctx: CanvasRenderingContext2D, opts: RenderOptions): TextBox[] {
   const { source, assets = {}, state, width, withText = true, hideTextId, lookOverride, time } = opts;
@@ -713,12 +738,28 @@ export function renderPost(ctx: CanvasRenderingContext2D, opts: RenderOptions): 
     });
   } else if (source) {
     const crop = state.crop ?? defaultCrop(source.width, source.height, post.aspect);
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(0, 0, width, height);
-    ctx.clip();
-    drawPhotoLook(ctx, source, state, crop.x, crop.y, crop.size, crop.size / post.aspect, width, height, lookOverride, time);
-    ctx.restore();
+    if (state.media === "photo") {
+      // The photo with its look is kept and reused until crop, look or size change, so dragging a
+      // layer doesn't re-filter the photo on every frame. (Reel frames change every frame: not cached.)
+      const key = JSON.stringify([crop, width, height, state.size, state.custom, state.canvas, state.filter, state.filterStrength, state.adjust, lookOverride]);
+      let hit = photoLayers.get(source);
+      if (hit?.key !== key) {
+        const c = hit?.canvas ?? document.createElement("canvas");
+        c.width = width;
+        c.height = height;
+        const [img, k] = halved(source, crop.size / width);
+        drawPhotoLook(c.getContext("2d")!, img, state, crop.x * k, crop.y * k, crop.size * k, (crop.size * k) / post.aspect, width, height, lookOverride);
+        photoLayers.set(source, (hit = { key, canvas: c }));
+      }
+      ctx.drawImage(hit.canvas, 0, 0);
+    } else {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, 0, width, height);
+      ctx.clip();
+      drawPhotoLook(ctx, source, state, crop.x, crop.y, crop.size, crop.size / post.aspect, width, height, lookOverride, time);
+      ctx.restore();
+    }
   }
 
   applyRegions(ctx, state.regions, width, height, scale);

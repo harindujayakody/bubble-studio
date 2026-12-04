@@ -443,12 +443,11 @@ function ClearRow({ label, detail, onClear }: { label: string; detail: string; o
   );
 }
 
-/** What's new: the latest entry of changelog.json, the same in the web and desktop app. */
+/** What's new: the 3 newest changes from changelog.json, the same in the web and desktop app. */
 function WhatsNew() {
-  const [all, setAll] = useState(false);
   const latest = changelog.releases[0];
-  const items = [...latest.added, ...(latest.improved ?? []), ...(latest.fixed ?? [])];
-  const shown = all ? items : items.slice(0, 5);
+  // New items go at the top of each list, so the first of "added" are the newest.
+  const shown = [...latest.added, ...(latest.improved ?? []), ...(latest.fixed ?? [])].slice(0, 3);
   return (
     <PanelSection title={`What's new in ${latest.version}`}>
       <p className="-mt-1 mb-3 text-[13px] font-medium text-ink">{latest.title}</p>
@@ -461,11 +460,6 @@ function WhatsNew() {
         ))}
       </ul>
       <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[13px]">
-        {items.length > shown.length && (
-          <button type="button" onClick={() => setAll(true)} className="font-medium text-brand outline-none hover:underline focus-visible:ring-2 focus-visible:ring-aqua">
-            Show all {items.length}
-          </button>
-        )}
         <a
           href={`${REPO_URL}/blob/main/CHANGELOG.md`}
           target="_blank"
