@@ -4,7 +4,7 @@
 
 # Bubble Studio
 
-**Make Facebook posts and reels that look professional, in minutes, on your own computer.**
+**Create Facebook posts and reels that look professional, in minutes, on your own computer.**
 
 A Canva-style editor for small businesses, in English and සිංහල. Everything runs on your device:
 your photos, videos and designs are never uploaded.
